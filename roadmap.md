@@ -1,5 +1,11 @@
 # Selected security fixes
 
+# Hosted and local operation
+
+- [ ] Choose shared Django hosting or independent Cloud/local operation — awaiting user choice before changing accounts and storage.
+- [ ] Implement the chosen connection setup while preserving server-enforced branch isolation.
+- [ ] Test the chosen sign-in and record flows and document setup requirements.
+
 - [x] Review only the requested findings and confirm Django handles records and uploads.
 - [x] Enable known-leaked password checks for Cloud-managed accounts.
 - [x] Remove the selected legacy Cloud table and document access policies without changing Django access or avatar policies.
