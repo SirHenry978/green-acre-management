@@ -2,6 +2,7 @@
 // Exposes a small PostgREST-like query builder so module hooks keep a
 // familiar `.from(table).select().eq(...)` shape.
 import { apiFetch, api, tokens } from "@/lib/api";
+import { getApiBaseUrl } from "@/lib/serverConnection";
 
 type Row = Record<string, any>;
 export interface Result<T = any> { data: T | null; error: { message: string } | null }
@@ -153,8 +154,7 @@ const storage = {
         return { data: { signedUrl: j.signedUrl }, error: null };
       },
       getPublicUrl(path: string) {
-        const base = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ||
-          "http://127.0.0.1:8000";
+        const base = getApiBaseUrl();
         return { data: { publicUrl: `${base}/media/${bucket}/${path}` } };
       },
     };

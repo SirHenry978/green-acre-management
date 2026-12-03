@@ -2,9 +2,13 @@
 
 # Hosted and local operation
 
-- [ ] Choose shared Django hosting or independent Cloud/local operation — awaiting user choice before changing accounts and storage.
-- [ ] Implement the chosen connection setup while preserving server-enforced branch isolation.
-- [ ] Test the chosen sign-in and record flows and document setup requirements.
+- [ ] Switch frontend accounts and module persistence to Lovable Cloud without Django — supersedes the Django server-selector request.
+- [ ] Restore only necessary authenticated Cloud access with server-enforced roles and branch isolation.
+- [ ] Verify Cloud sign-in and a real saved-record flow; identify any module migration blockers.
+- [x] Choose shared Django hosting or independent Cloud/local operation — user chose Django for both.
+- [x] Implement the chosen connection setup while preserving server-enforced branch isolation.
+- [x] Test server selection, request routing, session clearing, and desktop/mobile connection controls; document setup requirements (33 tests passed).
+- [ ] Verify live sign-in and record saving — requires the user's reachable Django server; online HTTPS address is awaiting their answer.
 
 - [x] Review only the requested findings and confirm Django handles records and uploads.
 - [x] Enable known-leaked password checks for Cloud-managed accounts.

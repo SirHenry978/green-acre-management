@@ -1,8 +1,6 @@
 // Django REST API client (JWT).
-// Point VITE_API_BASE_URL at your running Django backend, e.g. http://127.0.0.1:8000
-const BASE_URL =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ||
-  "http://127.0.0.1:8000";
+// All authenticated, public recovery, and refresh requests share the selected server.
+import { getApiBaseUrl } from './serverConnection';
 
 const ACCESS_KEY = "farmiq.access";
 const REFRESH_KEY = "farmiq.refresh";
@@ -27,7 +25,7 @@ export const tokens = {
 async function refreshAccess(): Promise<boolean> {
   const refresh = tokens.refresh;
   if (!refresh) return false;
-  const res = await fetch(`${BASE_URL}/api/auth/refresh/`, {
+  const res = await fetch(`${getApiBaseUrl()}/api/auth/refresh/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refresh }),
@@ -45,7 +43,7 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
       headers.set("Content-Type", "application/json");
     }
     if (tokens.access) headers.set("Authorization", `Bearer ${tokens.access}`);
-    return fetch(`${BASE_URL}${path}`, { ...init, headers });
+    return fetch(`${getApiBaseUrl()}${path}`, { ...init, headers });
   };
   let res = await doFetch();
   if (res.status === 401 && (await refreshAccess())) {
@@ -64,7 +62,7 @@ export async function api<T = any>(path: string, init: RequestInit = {}): Promis
 }
 
 export async function loginWithPassword(email: string, password: string) {
-  const res = await fetch(`${BASE_URL}/api/auth/token/`, {
+  const res = await fetch(`${getApiBaseUrl()}/api/auth/token/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username: email, password }),
@@ -83,13 +81,13 @@ export function logoutTokens() {
   tokens.clear();
 }
 
-export { BASE_URL as API_BASE_URL };
+export { getApiBaseUrl };
 
 // Recovery is public: never attach or refresh a possibly expired sign-in token.
 async function recoveryRequest(path: string, body: Record<string, string>) {
   let res: Response;
   try {
-    res = await fetch(`${BASE_URL}${path}`, {
+    res = await fetch(`${getApiBaseUrl()}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),

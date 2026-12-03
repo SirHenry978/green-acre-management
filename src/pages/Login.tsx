@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { users, getRoleLabel } from '@/data/dummyData';
+import { ServerConnectionSettings } from '@/components/ServerConnectionSettings';
 import { Sprout, LogIn, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
@@ -18,9 +18,6 @@ const Login = () => {
     e.preventDefault();
     setIsLoading(true);
 
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
     const success = await login(email, password);
     setIsLoading(false);
 
@@ -33,15 +30,10 @@ const Login = () => {
     } else {
       toast({
         title: "Login failed",
-        description: "Invalid email or password. Try using one of the demo accounts.",
+        description: "Check your email, password, and server connection.",
         variant: "destructive",
       });
     }
-  };
-
-  const quickLogin = (userEmail: string) => {
-    setEmail(userEmail);
-    setPassword('demo123');
   };
 
   return (
@@ -126,22 +118,7 @@ const Login = () => {
             </Button>
           </form>
 
-          {/* Demo accounts */}
-          <div className="mt-8">
-            <p className="text-sm text-muted-foreground mb-3">Quick login with demo accounts:</p>
-            <div className="grid grid-cols-2 gap-2">
-              {users.slice(0, 4).map((user) => (
-                <button
-                  key={user.id}
-                  onClick={() => quickLogin(user.email)}
-                  className="text-left p-3 rounded-lg border border-border hover:bg-muted transition-colors"
-                >
-                  <p className="text-sm font-medium truncate">{user.name}</p>
-                  <p className="text-xs text-muted-foreground">{getRoleLabel(user.role)}</p>
-                </button>
-              ))}
-            </div>
-          </div>
+          <ServerConnectionSettings disabled={isLoading} />
         </div>
       </div>
 
