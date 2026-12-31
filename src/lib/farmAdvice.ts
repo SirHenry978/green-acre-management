@@ -1,4 +1,4 @@
-import { tokens, fetchMe } from './api';
+import { supabase } from '@/lib/backend';
 
 export { canRequestAdvice, validProblem } from '../../supabase/functions/farm-advice/policy';
 
@@ -10,10 +10,11 @@ export interface FarmProblem {
 }
 
 export async function requestFarmAdvice(problem: FarmProblem, onText: (text: string) => void, signal: AbortSignal) {
-  // Refresh an expired Django token before starting; never replay a billed AI request.
-  await fetchMe();
+  const { data: verified, error } = await supabase.auth.getUser();
+  if (error || !verified.user) throw new Error('Please sign in again.');
+  const { data: { session } } = await supabase.auth.getSession();
   if (signal.aborted) throw new DOMException('Stopped', 'AbortError');
-  const token = tokens.access;
+  const token = session?.access_token;
   if (!token) throw new Error('Please sign in again.');
   const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/farm-advice`, {
     method: 'POST', signal,

@@ -11,15 +11,12 @@ Deno.serve(async (req: Request) => {
   if (req.method !== 'POST') return json('Method not allowed.', 405);
   const authorization = req.headers.get('Authorization');
   if (!authorization?.startsWith('Bearer ')) return json('Please sign in.', 401);
-  const base = Deno.env.get('FARMIQ_DJANGO_API_URL')?.replace(/\/$/, '');
-  if (!base || !base.startsWith('https://')) return json('Farm advice is not connected to your account server yet. Ask your administrator to connect the Django server’s public HTTPS address.', 503);
-  let me;
-  try {
-    const auth = await fetch(`${base}/api/me/`, { headers: { Authorization: authorization }, redirect: 'error', signal: req.signal });
-    if (auth.status === 401 || auth.status === 403) return json('Your session has expired. Please sign in again.', 401);
-    if (!auth.ok) return json('Your account server is unavailable.', 503);
-    me = await auth.json();
-  } catch { return json('Cannot verify your account with the farm server.', 503); }
+  const caller = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_ANON_KEY') || '', { global: { headers: { Authorization: authorization } } });
+  const { data: identity, error: authError } = await caller.auth.getUser();
+  if (authError || !identity.user) return json('Your session has expired. Please sign in again.', 401);
+  const { data: me, error: roleError } = await caller.from('user_roles').select('role,branch_id').eq('user_id', identity.user.id).maybeSingle();
+  if (roleError) return json('Cannot verify account access. Please try again later.', 503);
+  if (!me) return json('Your account needs assigned farm access.', 403);
   if (!canRequestAdvice(me.role, me.branch_id)) return json('Farm advice is available only to branch managers with an assigned branch and administrators.', 403);
   let body;
   try { body = await req.json(); } catch { return json('Enter a valid problem description.', 400); }

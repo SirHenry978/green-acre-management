@@ -16,8 +16,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { api } from '@/lib/api';
-import { canSchedule, listEvents, saveEvent, deleteEvent, calendarResources, resourceMatchesBranch, eventKinds, validEvent, type FarmEvent, type EventDraft } from '@/lib/farmCalendar';
+import { calendarBranches, canSchedule, listEvents, saveEvent, deleteEvent, calendarResources, resourceMatchesBranch, eventKinds, validEvent, type FarmEvent, type EventDraft } from '@/lib/farmCalendar';
 
 const kindLabels = { planting: 'Planting', harvesting: 'Harvesting', maintenance: 'Maintenance' };
 const kindIcons = { planting: Leaf, harvesting: Wheat, maintenance: Wrench };
@@ -40,7 +39,7 @@ export default function FarmCalendar() {
   const [draft, setDraft] = useState<EventDraft>(blank);
   useEffect(() => { setOpen(false); setRemoving(undefined); }, [scope, user?.id]);
   const events = useQuery({ queryKey: ['farm-calendar', user?.id, scope], queryFn: () => listEvents(scope), enabled: allowed });
-  const branches = useQuery({ queryKey: ['calendar-branches', user?.id], queryFn: () => api<{ id: string; name: string }[]>('/api/db/branches/'), enabled: allowed && user?.role === 'super_admin' });
+  const branches = useQuery({ queryKey: ['calendar-branches', user?.id], queryFn: calendarBranches, enabled: allowed && user?.role === 'super_admin' });
   const assets = useQuery({ queryKey: ['calendar-assets', user?.id, draft.branch_id], queryFn: () => calendarResources('assets', draft.branch_id), enabled: allowed && open && Boolean(draft.branch_id) });
   const inventory = useQuery({ queryKey: ['calendar-inventory', user?.id, draft.branch_id], queryFn: () => calendarResources('inventory_items', draft.branch_id), enabled: allowed && open && Boolean(draft.branch_id) });
   const mutation = useMutation({ mutationFn: () => saveEvent(draft, editing), onSuccess: () => { cache.invalidateQueries({ queryKey: ['farm-calendar'] }); setDate(parseISO(draft.scheduled_date)); setMonth(parseISO(draft.scheduled_date)); setOpen(false); toast.success(editing ? 'Event updated' : 'Event scheduled'); }, onError: (error: Error) => setFormError(error.message) });
@@ -63,7 +62,7 @@ export default function FarmCalendar() {
           <div className="ml-auto flex gap-2"><Button asChild variant="ghost" className="gap-2"><Link to="/assets?tab=register"><Warehouse className="h-4 w-4" />Assets</Link></Button><Button asChild variant="ghost" className="gap-2"><Link to="/inventory?tab=stock"><Package className="h-4 w-4" />Inventory</Link></Button></div>
         </div>
         {(params.get('asset') || params.get('inventory_item')) && <Button asChild variant="outline"><Link to="/farm-calendar">Clear resource filter</Link></Button>}
-        {events.isError ? <div role="alert" className="space-y-3 border-l-4 border-destructive bg-destructive/10 p-4"><p>Calendar unavailable. Check your server connection and install the calendar update.</p><Button variant="outline" onClick={() => events.refetch()}>Retry</Button></div> : events.isPending ? <p role="status">Loading calendar…</p> : <div className="grid gap-8 lg:grid-cols-[minmax(300px,1fr)_minmax(0,1fr)]">
+        {events.isError ? <div role="alert" className="space-y-3 border-l-4 border-destructive bg-destructive/10 p-4"><p>Calendar unavailable. Please try again after Cloud setup is complete.</p><Button variant="outline" onClick={() => events.refetch()}>Retry</Button></div> : events.isPending ? <p role="status">Loading calendar…</p> : <div className="grid gap-8 lg:grid-cols-[minmax(300px,1fr)_minmax(0,1fr)]">
           <section aria-label="Month calendar" className="min-w-0">
             <Calendar mode="single" selected={date} onSelect={value => value && setDate(value)} month={month} onMonthChange={setMonth} className="pointer-events-auto w-full p-0" classNames={{ month: 'w-full space-y-4', head_row: 'flex w-full', head_cell: 'flex-1 text-center text-muted-foreground text-xs', row: 'flex w-full mt-2', cell: 'flex-1 h-14 text-center relative p-0', day: 'w-full h-14 rounded-md text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring' }} modifiers={{ events: visible.filter(e => e.status !== 'cancelled').map(e => parseISO(e.scheduled_date)) }} modifiersClassNames={{ events: 'underline decoration-primary decoration-2 underline-offset-4 font-semibold' }} />
             <div className="mt-5 flex flex-wrap gap-4 border-t pt-4 text-xs text-muted-foreground">{eventKinds.map(kind => { const Icon = kindIcons[kind]; return <span key={kind} className="flex items-center gap-1"><Icon className="h-4 w-4 text-primary" />{kindLabels[kind]}</span>; })}</div>

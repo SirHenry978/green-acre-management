@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ServerConnectionSettings } from '@/components/ServerConnectionSettings';
+import { supabase } from '@/lib/backend';
 import { Sprout, LogIn, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
@@ -11,13 +11,22 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, accessPending, logout, authError } = useAuth();
+  const [registering, setRegistering] = useState(false);
+  const [confirmationSent, setConfirmationSent] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
+    if (registering) {
+      const { error } = await supabase.auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: window.location.origin } });
+      setIsLoading(false);
+      if (error) toast({ title: 'Account creation failed', description: error.message, variant: 'destructive' });
+      else setConfirmationSent(true);
+      return;
+    }
     const success = await login(email, password);
     setIsLoading(false);
 
@@ -30,7 +39,7 @@ const Login = () => {
     } else {
       toast({
         title: "Login failed",
-        description: "Check your email, password, and server connection.",
+        description: "Check your Cloud account email and password.",
         variant: "destructive",
       });
     }
@@ -52,6 +61,9 @@ const Login = () => {
             </div>
           </div>
 
+          {accessPending && <div className="mb-5 space-y-3 rounded-lg border p-4"><p role="status" className="text-sm">Your account needs an assigned role and branch before you can access farm records.</p><Button type="button" variant="outline" onClick={logout}>Sign out</Button></div>}
+          {confirmationSent && <p role="status" className="mb-5 text-sm text-primary">Check your email to confirm your account. Your administrator must assign your access before you can use farm records.</p>}
+          {authError && <p role="alert" className="mb-4 text-sm text-destructive">{authError}</p>}
           {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
@@ -82,6 +94,7 @@ const Login = () => {
                   className="input-farm pr-10"
                   placeholder="Enter your password"
                   required
+                  minLength={registering ? 8 : undefined}
                 />
                 <button
                   type="button"
@@ -112,13 +125,13 @@ const Login = () => {
               ) : (
                 <span className="flex items-center gap-2">
                   <LogIn className="h-4 w-4" />
-                  Sign In
+                  {registering ? 'Create account' : 'Sign In'}
                 </span>
               )}
             </Button>
           </form>
 
-          <ServerConnectionSettings disabled={isLoading} />
+          <Button type="button" variant="link" className="mt-3 w-full" disabled={isLoading} onClick={() => { setRegistering(!registering); setConfirmationSent(false); }}>{registering ? 'Back to sign in' : 'Create Cloud account'}</Button>
         </div>
       </div>
 

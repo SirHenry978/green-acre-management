@@ -1,11 +1,9 @@
 # Architecture rules
 
-- Legacy Cloud module tables and project/requisition documents deny direct client access; keep business records and uploads behind Django authorization rather than mapping Django identities to Cloud users.
-
-- Farm calendar persists through the Django manager-only endpoint; validate every linked asset and inventory item against the event branch on the server to prevent cross-branch links.
-
-- Authentication and password recovery use the external Django API in `src/lib/api.ts`, not managed Cloud auth, to keep account credentials in the existing server.
-- Resolve all Django API and media origins through `serverConnection`; online requires public HTTPS, local accepts private-network origins, and changing origins clears tokens and reloads the app to prevent cross-server sessions or cached records.
-- Recovery links use the current HashRouter's `/#/reset-password?uid=…&token=…` format and a server-configured frontend origin; never accept a reset destination from anonymous requests.
-- Farm advice runs in a Cloud function that verifies Django JWTs against a server-configured HTTPS origin and trusts only the server's role and branch; browser-submitted identity or branch context cannot authorize requests.
+- Use the single generated Lovable Cloud client for authentication, records, uploads, and functions; `src/lib/backend.ts` is only a compatibility export, never an alternate Django client.
+- Keep roles and branch assignments in protected `public.user_roles`, not profiles, editable metadata, browser storage, or hardcoded credentials; unassigned users have no farm access.
+- Cloud module access must use authenticated role- and branch-scoped RLS; never restore the earlier permissive legacy policies. Private document access must validate the record's branch and file ownership.
+- Farm calendar uses Cloud records; linked assets and inventory must match the event branch through server validation before access is enabled.
+- Cloud recovery uses its validated recovery session and the current public HashRouter reset page; never accept Django uid/token links or treat an ordinary sign-in as recovery.
+- Farm advice verifies the Cloud JWT and protected role/branch assignment before any model call; browser-submitted identity or branch context cannot authorize requests.
 - Farm advice sends only manually submitted observations to streaming AI Gateway Responses and persists terminal access blocks in a service-only table; clear blocks only after service access is restored and the owner requests recovery.

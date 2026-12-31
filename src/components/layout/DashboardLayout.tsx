@@ -10,10 +10,12 @@ interface DashboardLayoutProps {
 }
 
 export const DashboardLayout = ({ children }: DashboardLayoutProps) => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isReady } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   usePendingApprovalAlerts();
+
+  if (!isReady) return <p role="status" className="p-8">Loading your account…</p>;
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;

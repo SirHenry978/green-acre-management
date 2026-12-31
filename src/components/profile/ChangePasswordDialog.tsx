@@ -17,6 +17,7 @@ interface ChangePasswordDialogProps {
 }
 
 export const ChangePasswordDialog = ({ open, onOpenChange }: ChangePasswordDialogProps) => {
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -37,7 +38,8 @@ export const ChangePasswordDialog = ({ open, onOpenChange }: ChangePasswordDialo
 
     setLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      const attributes = { password: newPassword, current_password: currentPassword };
+      const { error } = await supabase.auth.updateUser(attributes);
       if (error) throw error;
       notify({
         title: 'Password updated',
@@ -46,6 +48,7 @@ export const ChangePasswordDialog = ({ open, onOpenChange }: ChangePasswordDialo
         link: '/profile',
       });
       onOpenChange(false);
+      setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: any) {
@@ -65,6 +68,7 @@ export const ChangePasswordDialog = ({ open, onOpenChange }: ChangePasswordDialo
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+          <div><label htmlFor="current-password" className="block text-sm font-medium mb-2">Current password</label><input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="input-farm" /></div>
           <div>
             <label className="block text-sm font-medium mb-2">New Password</label>
             <div className="relative">

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, KeyRound, Mail, Sprout } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { confirmPasswordReset, requestPasswordReset } from '@/lib/api';
+import { supabase } from '@/lib/backend';
 
 export default function PasswordRecovery({ reset = false }: { reset?: boolean }) {
   const [params] = useSearchParams();
@@ -14,7 +15,9 @@ export default function PasswordRecovery({ reset = false }: { reset?: boolean })
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
-  const missingLink = reset && (!uid || !token);
+  const [recoveryReady, setRecoveryReady] = useState(sessionStorage.getItem('farmiq.recovery') === 'true');
+  useEffect(() => { const { data: { subscription } } = supabase.auth.onAuthStateChange(event => { if (event === 'PASSWORD_RECOVERY') setRecoveryReady(true); }); return () => subscription.unsubscribe(); }, []);
+  const missingLink = reset && !recoveryReady;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();

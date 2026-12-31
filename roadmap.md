@@ -1,14 +1,17 @@
 # Selected security fixes
 
-# Hosted and local operation
+# Cloud-only operation
 
-- [ ] Switch frontend accounts and module persistence to Lovable Cloud without Django — supersedes the Django server-selector request.
-- [ ] Restore only necessary authenticated Cloud access with server-enforced roles and branch isolation.
-- [ ] Verify Cloud sign-in and a real saved-record flow; identify any module migration blockers.
-- [x] Choose shared Django hosting or independent Cloud/local operation — user chose Django for both.
-- [x] Implement the chosen connection setup while preserving server-enforced branch isolation.
-- [x] Test server selection, request routing, session clearing, and desktop/mobile connection controls; document setup requirements (33 tests passed).
-- [ ] Verify live sign-in and record saving — requires the user's reachable Django server; online HTTPS address is awaiting their answer.
+- [x] Replace the Django module client with the single Cloud client; remove online/local Django controls.
+- [x] Switch email sign-in, account creation, recovery, calendar queries, and advice authentication to Cloud.
+- [x] Add fail-closed role resolution and clear cached farm records on account changes (27 frontend tests passed).
+- [ ] Restore authenticated Cloud module access with protected roles and branch isolation — Cloud is still starting; schema queries unavailable.
+- [ ] Configure Google and Sign in with Lovable — provider setup stopped while Cloud was unavailable.
+- [ ] Assign the owner administrator access — confirmed henrymrinda@gmail.com; requires healthy Cloud and an existing Cloud account.
+- [ ] Verify live Cloud sign-in, saved records, recovery delivery and uploads — requires healthy Cloud, applied access rules, and an authorized account.
+- [ ] Add service-only advice availability table and deploy the Cloud-authenticated advice function — requires healthy Cloud.
+
+# Selected security fixes
 
 - [x] Review only the requested findings and confirm Django handles records and uploads.
 - [x] Enable known-leaked password checks for Cloud-managed accounts.
@@ -22,19 +25,17 @@
 - [x] Add branch-scoped calendar with planting, harvesting, maintenance, and resource links.
 - [x] Extend the downloadable Django package with calendar storage and server-side branch validation.
 - [x] Test scheduling, editing, resource isolation, and desktop/mobile presentation.
-- [ ] Install the updated server on the user's computer — requires user installation.
+- [ ] Add and verify Cloud calendar storage with linked-resource branch validation — replaces local Django installation.
 
 
 - [x] Add Forgot password and public reset form using existing Django accounts.
 - [x] Update downloadable Django server with email recovery endpoints and setup instructions.
 - [x] Test token security, password update, and sign-in; check preview navigation.
-- [ ] User installation and email delivery verification — requires user's server and SMTP configuration.
+- [ ] Verify Cloud recovery delivery — replaces Django SMTP configuration.
 
 # Farm advice
 
 - [x] Add manager-only crop/livestock advice page and navigation.
 - [x] Add authenticated streaming AI Gateway function and safety guidance.
 - [x] Test access rules, input validation, and streamed response handling.
-- [ ] Connect Django HTTPS server address — secure configuration was declined.
-- [ ] Apply service-only AI access-state migration — Cloud database connection reported tenant not found.
-- [ ] Verify live signed-in advice flow — requires the server connection and applied migration.
+- [ ] Verify live Cloud-authenticated advice flow — requires role assignments, service-only availability table and function deployment.

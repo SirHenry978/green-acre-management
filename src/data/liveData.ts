@@ -1,4 +1,4 @@
-// Hydrates the shared in-memory stores from the Django backend.
+// Hydrates shared reference stores from authenticated Lovable Cloud data.
 // Everything the dashboard/reporting pages read now comes from the API.
 import { supabase } from '@/lib/backend';
 import {
@@ -29,7 +29,7 @@ const grab = async (table: string, order?: string) => {
   let q = supabase.from(table).select('*');
   if (order) q = q.order(order, { ascending: false });
   const { data, error } = await q;
-  if (error) return [];
+  if (error) throw new Error(`Cloud data unavailable: ${table}. ${error.message}`);
   return (data as any[]) || [];
 };
 
@@ -38,7 +38,7 @@ export const hydrateAppData = async () => {
     branchRows, userRows, invRows, txRows, attRows, supRows, custRows,
     assetRows, actRows, quoRows, invcRows, recRows, empRows,
   ] = await Promise.all([
-    grab('branches'), grab('core_user'), grab('inventory_items'),
+    grab('branches'), grab('user_roles'), grab('inventory_items'),
     grab('transactions', 'transaction_date'), grab('attendance_records', 'attendance_date'),
     grab('suppliers'), grab('customers'), grab('assets'), grab('activities', 'activity_date'),
     grab('quotations', 'created_at'), grab('invoices', 'created_at'), grab('receipts', 'created_at'),
@@ -53,8 +53,8 @@ export const hydrateAppData = async () => {
   })) as any);
 
   fill(users, userRows.map((u: any) => ({
-    id: str(u.id),
-    name: [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || u.email,
+    id: str(u.user_id),
+    name: u.display_name || 'User',
     email: str(u.email),
     role: (u.role || 'field_staff') as UserRole,
     branchId: u.branch_id ? str(u.branch_id) : undefined,
@@ -151,3 +151,7 @@ export const hydrateAppData = async () => {
     name, value, color: FARM_TYPE_COLORS[name] || 'hsl(var(--chart-1))',
   })));
 };
+
+export function clearAppData() {
+  [users, branches, inventory, transactions, attendance, suppliers, customers, assets, activities, quotations, invoices, receipts, monthlyRevenueData, farmTypeDistribution].forEach(rows => { rows.length = 0; });
+}

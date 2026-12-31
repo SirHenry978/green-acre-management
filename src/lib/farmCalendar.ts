@@ -1,4 +1,4 @@
-import { api } from '@/lib/api';
+import { supabase } from '@/lib/backend';
 
 export const eventKinds = ['planting', 'harvesting', 'maintenance'] as const;
 export type EventKind = typeof eventKinds[number];
@@ -15,19 +15,32 @@ export function validEvent(event: EventDraft) {
   return Boolean(event.branch_id && event.title.trim() && event.title.length <= 160 && eventKinds.includes(event.kind) && /^\d{4}-\d{2}-\d{2}$/.test(event.scheduled_date));
 }
 export const resourceMatchesBranch = (resource: CalendarResource, branchId: string) => resource.branch_id === branchId;
-export function calendarPath(branchId?: string, id?: string) {
-  return `/api/farm-calendar/${id ? `${encodeURIComponent(id)}/` : ''}${branchId ? `?branch=${encodeURIComponent(branchId)}` : ''}`;
+export async function listEvents(branchId?: string): Promise<FarmEvent[]> {
+  let query = supabase.from('farm_calendar_events').select('*').order('scheduled_date').order('id');
+  if (branchId) query = query.eq('branch_id', branchId);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
 }
-export async function listEvents(branchId?: string) { return api<FarmEvent[]>(calendarPath(branchId)); }
-export async function saveEvent(event: EventDraft, id?: string) {
+export async function saveEvent(event: EventDraft, id?: string): Promise<FarmEvent> {
   if (!validEvent(event)) throw new Error('Enter a title, branch and valid date.');
-  return api<FarmEvent>(calendarPath(event.branch_id, id), { method: id ? 'PATCH' : 'POST', body: JSON.stringify({ ...event, title: event.title.trim() }) });
+  const values = { ...event, title: event.title.trim() };
+  const query = id ? supabase.from('farm_calendar_events').update(values).eq('id', id) : supabase.from('farm_calendar_events').insert(values);
+  const { data, error } = await query.select().single();
+  if (error) throw error;
+  return data;
 }
 export async function deleteEvent(event: FarmEvent) {
-  const { apiFetch } = await import('@/lib/api');
-  const response = await apiFetch(calendarPath(event.branch_id, event.id), { method: 'DELETE' });
-  if (!response.ok) throw new Error('Could not delete this event.');
+  const { data, error } = await supabase.from('farm_calendar_events').delete().eq('id', event.id).eq('branch_id', event.branch_id).select('id');
+  if (error || !data?.length) throw new Error('Could not delete this event.');
 }
-export async function calendarResources(table: 'assets' | 'inventory_items', branchId: string) {
-  return api<CalendarResource[]>(`/api/db/${table}/?branch=${encodeURIComponent(branchId)}&branch_id=eq.${encodeURIComponent(branchId)}&order=name.asc`);
+export async function calendarBranches(): Promise<{id: string; name: string}[]> {
+  const { data, error } = await supabase.from('branches').select('id,name').order('name').order('id');
+  if (error) throw error;
+  return data || [];
+}
+export async function calendarResources(table: 'assets' | 'inventory_items', branchId: string): Promise<CalendarResource[]> {
+  const { data, error } = await supabase.from(table).select('id,name,branch_id').eq('branch_id', branchId).order('name').order('id');
+  if (error) throw error;
+  return data || [];
 }
