@@ -1,3 +1,9 @@
+# SQLite local delivery
+
+- [x] Adapt the existing Django package to SQLite and seed the requested local administrator.
+- [x] Return the Django-connected React source with local setup instructions (FarmIQ_SQLite_Local.zip).
+- [x] Verify SQLite migrations, 20 server tests, 24 React tests, types/build, and real administrator sign-in plus reload.
+
 # Selected security fixes
 
 # Cloud-only operation
